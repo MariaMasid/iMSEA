@@ -2,8 +2,8 @@
 %  SCRIPT TO PROCESS THE DATA AMD PERFORM DATA INTEGRATION  %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear;clc;restoredefaultpath
-addpath(genpath('/Users/maria/GIT_Folders/matTFA/'));
-addpath(genpath('/Users/maria/Applications/IBM/ILOG/CPLEX_Studio1210/cplex/matlab'))
+addpath(genpath('/PATH/TO/matTFA/'));
+addpath(genpath('/PATH/TO/cplex/'));
 changeCobraSolver('cplex_direct', 'LP');
 addpath(genpath('./'))
 
