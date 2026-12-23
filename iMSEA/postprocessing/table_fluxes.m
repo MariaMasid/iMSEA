@@ -1,4 +1,4 @@
-table_fluxes(project, stats_type, wt_name, mut_name, path_save)
+function table_fluxes(project, stats_type, wt_name, mut_name, path_save)
 
 % function to generate a table with reactions and flux ratios by subsystems
 % from iMSEA samples

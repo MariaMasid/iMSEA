@@ -147,78 +147,85 @@ model_remi = build_FBA_model_remi(models,rxns_dereg,ratio_dereg,common_rxns_alt,
 % bidirectional (minmax =[-a,b], a,b>0)
 bdrs_remi = find_bdrs_remi_rxns(models,common_rxns_alt,minmax,ratio_dereg);
 
-parameters.nWarmupPoints_per_rxn = 3;
 options.nWarmupPoints = parameters.nWarmupPoints_per_rxn*length(model_remi.rxns);
 options.nPointsPerFile = parameters.nPointsPerFile;
 options.nPointsReturned = parameters.nPointsReturned;
 options.nStepsPerPoint = parameters.nStepsPerPoint;
 
-% sample the subspaces associated to the reactions that are consistent
-% with the expression ratios and are bidirectional
-n_sel = floor(length(bdrs_remi)*0.1);
-random_sel = randperm(length(bdrs_remi),n_sel)';
-name_save_samples = ['./output/',parameters.project,'/samples/remi_samples_rxn'];
-
-save(['./output/',parameters.project,'/WS5_remi_model_for_sampling.mat'],'-v7.3');
-
-%%
-parfor d = 1:length(random_sel)
+if ~isempty(bdrs_remi)
+    % sample the subspaces associated to the reactions that are consistent
+    % with the expression ratios and are bidirectional
+    n_sel = floor(length(bdrs_remi)*0.1);
+    random_sel = randperm(length(bdrs_remi),n_sel)';
+    name_save_samples = ['./output/',parameters.project,'/samples/remi_samples_rxn'];
     
-    obj_minmax = [-1,1];
-    obj_minmax = obj_minmax(randi([1,2],1));
-    model_sample = constrain_model_to_subspace(model_remi,bdrs_remi,random_sel(d),obj_minmax);
+    save(['./output/',parameters.project,'/WS5_remi_model_for_sampling.mat'],'-v7.3');
+    
+    %%
+    parfor d = 1:length(random_sel)
+        
+        obj_minmax = [-1,1];
+        obj_minmax = obj_minmax(randi([1,2],1));
+        model_sample = constrain_model_to_subspace(model_remi,bdrs_remi,random_sel(d),obj_minmax);
+    
+        if obj_minmax == -1
+            path_samples = [name_save_samples,num2str(random_sel(d)),'_max']; % save with bdrs_remi(random_sel(d))?
+        else
+            path_samples = [name_save_samples,num2str(random_sel(d)),'_min'];
+        end
+    
+        sampleCbModel_iMSEA(model_sample,path_samples,options);
+    
+    end
+    
+    %%
+    % load samples and concatenate them
+    files_samples = fullfile(['./output/',parameters.project,'/samples'], 'remi_samples_rxn*.mat');
+    matFiles = dir(files_samples);
+    
+    samples = [];
+    for k = 1:length(matFiles)
+        baseFileName = matFiles(k).name;
+        data = load(fullfile(['./output/',parameters.project,'/samples'], baseFileName));
+        samples = [samples data.points];
+    end
+    clear data
+    
+    % identify if we have explored all the subspaces of the binary variables
+    % with remi constraints
+    [~,ii] = ismember(bdrs_remi,model_remi.rxns);
+    table = [min(samples(ii,:),[],2) max(samples(ii,:),[],2)];
+    table(:,3) = 1;
+    table(find(table(:,1)<-1e-6 & table(:,2)>1e-6),3) = 2;
+    clear samples
+    
+    bdrs_remi(find(table(:,3)==1))
+    n_sel = find(table(:,3)==1);
+    n_obj = ones(size(n_sel));
+    n_obj(find(table(n_sel,3)==1 & table(n_sel,2)<-1e-6)) = -1;
+    
+    name_save_samples = ['./output/',parameters.project,'/samples/remi_samples_rxn'];
+    
+    parfor d = 1:length(n_sel)
+        
+        obj_minmax = n_obj(d);
+        model_sample = constrain_model_to_subspace(model_remi,bdrs_remi,n_sel(d),obj_minmax);
+    
+        if obj_minmax == -1
+            path_samples = [name_save_samples,num2str(n_sel(d)),'_max2'];
+        else
+            path_samples = [name_save_samples,num2str(n_sel(d)),'_min2'];
+        end
+    
+        sampleCbModel_iMSEA(model_sample,path_samples,options);
 
-    if obj_minmax == -1
-        path_samples = [name_save_samples,num2str(random_sel(d)),'_max']; % save with bdrs_remi(random_sel(d))?
-    else
-        path_samples = [name_save_samples,num2str(random_sel(d)),'_min'];
     end
 
-    sampleCbModel_iMSEA(model_sample,path_samples,options);
-
-end
-
-%%
-% load samples and concatenate them
-files_samples = fullfile(['./output/',parameters.project,'/samples'], 'remi_samples_rxn*.mat');
-matFiles = dir(files_samples);
-
-samples = [];
-for k = 1:length(matFiles)
-    baseFileName = matFiles(k).name;
-    data = load(fullfile(['./output/',parameters.project,'/samples'], baseFileName));
-    samples = [samples data.points];
-end
-clear data
-
-% identify if we have explored all the subspaces of the binary variables
-% with remi constraints
-[~,ii] = ismember(bdrs_remi,model_remi.rxns);
-table = [min(samples(ii,:),[],2) max(samples(ii,:),[],2)];
-table(:,3) = 1;
-table(find(table(:,1)<-1e-6 & table(:,2)>1e-6),3) = 2;
-clear samples
-
-bdrs_remi(find(table(:,3)==1))
-n_sel = find(table(:,3)==1);
-n_obj = ones(size(n_sel));
-n_obj(find(table(n_sel,3)==1 & table(n_sel,2)<-1e-6)) = -1;
-
-name_save_samples = ['./output/',parameters.project,'/samples/remi_samples_rxn'];
-
-parfor d = 1:length(n_sel)
+else
+    save(['./output/',parameters.project,'/WS5_remi_model_for_sampling.mat'],'-v7.3');
     
-    obj_minmax = n_obj(d);
-    model_sample = constrain_model_to_subspace(model_remi,bdrs_remi,n_sel(d),obj_minmax);
-
-    if obj_minmax == -1
-        path_samples = [name_save_samples,num2str(n_sel(d)),'_max2'];
-    else
-        path_samples = [name_save_samples,num2str(n_sel(d)),'_min2'];
-    end
-
-    sampleCbModel_iMSEA(model_sample,path_samples,options);
-
+    path_samples = ['./output/',parameters.project,'/samples/remi_samples_rxn'];
+    sampleCbModel_iMSEA(model_remi,path_samples,options);
 end
 
 % save final samples:

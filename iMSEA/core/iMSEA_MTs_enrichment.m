@@ -1,7 +1,7 @@
 function iMSEA_MTs_enrichment(model,parameters,path_save)
 
     %% run iMSEA metabolic tasks enrichment analysis
-    load('./data/thermoData_Recon3.mat')
+    load('thermoData_Recon3.mat')
     
     % dont force fluxes and set to 0 tolerance fluxes  
     model.lb(find(model.lb>0))=0;
@@ -10,7 +10,7 @@ function iMSEA_MTs_enrichment(model,parameters,path_save)
     model.ub(find(abs(model.ub)<1e-6)) = 0;
 
     model_orig = model;
-    for mt = 1:length(parameters.metabolic_tasks)
+    for mt = 1:length(parameters.metabolic_tasks(:,1))
         % initialize model
         model = model_orig;
         
@@ -26,11 +26,13 @@ function iMSEA_MTs_enrichment(model,parameters,path_save)
             tasks = {'lac_L_c'};
         elseif strcmp(parameters.metabolic_tasks{mt},'glutamine addiction')
             tasks = {'glu_L_c'};
+        elseif strcmp(parameters.metabolic_tasks{mt},'manually_defined_tasks')
+            tasks = parameters.metabolic_tasks{mt,2};
         else
             error('metabolic task not defined. Please add it.')
         end
 
-        % obtain the minimal-netowrks (MiNs)
+        % obtain the minimal-networks (MiNs)
         for t = 1:length(tasks)
             minimalNetworksTask(model,tasks{t},parameters,thermoData_Recon3,path_save);
         end

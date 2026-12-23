@@ -144,10 +144,17 @@ for i = 1:nFiles
             ind_eq = find(ismember(model.csense_test,'E'));
             deviation_ACHR = max(abs(model.matrix_test(ind_eq,:)*curPoint_tmp-model.b_test(ind_eq)));
             ind_gr = find(ismember(model.csense_test,'G'));
-            deviation_G = min(model.matrix_test(ind_gr,:)*abs(curPoint_tmp)-model.b_test(ind_gr));
+            if ~isempty(ind_gr)
+                deviation_G = min(model.matrix_test(ind_gr,:)*abs(curPoint_tmp)-model.b_test(ind_gr));
+            else
+                deviation_G = 0;
+            end  
             ind_lw = find(ismember(model.csense_test,'L'));
-            deviation_L = max(model.matrix_test(ind_lw,:)*abs(curPoint_tmp)-model.b_test(ind_lw));
-
+            if ~isempty(ind_lw)
+                deviation_L = max(model.matrix_test(ind_lw,:)*abs(curPoint_tmp)-model.b_test(ind_lw));
+            else
+                deviation_L = 0;
+            end
             % Print out errors
             if (mod(totalStepCount,2000)==0)
 %               fprintf(fidErr,'%10.8f\t%10.8f\t',max(curPoint_tmp-model.ub),max(model.lb-curPoint_tmp));
